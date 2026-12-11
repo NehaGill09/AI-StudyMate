@@ -87,3 +87,42 @@ def test_profile_requires_auth_and_is_user_scoped(client):
     own_profile = client.get("/users/me/profile")
     assert own_profile.status_code == 200
     assert own_profile.json()["learning_goal"] == ""
+
+
+def test_document_upload_and_cross_account_isolation(client):
+    client.post("/auth/register", json={"email": "doc-owner@example.com", "password": "password-123"})
+    uploaded = client.post("/documents", files={"file": ("biology.txt", b"Cells are the basic unit of life.", "text/plain")})
+    assert uploaded.status_code == 201
+    document_id = uploaded.json()["id"]
+    assert uploaded.json()["character_count"] > 0
+    assert client.get(f"/documents/{document_id}").status_code == 200
+    client.post("/auth/logout")
+    client.post("/auth/register", json={"email": "other-owner@example.com", "password": "password-123"})
+    assert client.get(f"/documents/{document_id}").status_code == 404
+    assert client.delete(f"/documents/{document_id}").status_code == 404
+
+
+def test_upload_rejects_unsupported_and_empty_files(client):
+    client.post("/auth/register", json={"email": "upload@example.com", "password": "password-123"})
+    unsupported = client.post("/documents", files={"file": ("notes.exe", b"nope", "application/octet-stream")})
+    assert unsupported.status_code == 415
+    empty = client.post("/documents", files={"file": ("empty.txt", b"", "text/plain")})
+    assert empty.status_code == 400
+
+
+def test_study_plan_is_personal_and_completable(client):
+    client.post("/auth/register", json={"email": "planner@example.com", "password": "password-123"})
+    generated = client.post("/study-plan/generate", json={"goal": "Prepare for biology", "days": 4, "minutes_per_day": 25})
+    assert generated.status_code == 200
+    assert len(generated.json()["tasks"]) == 4
+    task_id = generated.json()["tasks"][0]["id"]
+    assert client.post(f"/study-plan/{task_id}/complete").json()["completed"] is True
+    assert client.get("/study-plan").json()[0]["completed"] is True
+
+
+def test_ai_tools_require_provider_configuration(client):
+    client.post("/auth/register", json={"email": "ai@example.com", "password": "password-123"})
+    uploaded = client.post("/documents", files={"file": ("notes.txt", b"Photosynthesis converts light energy into chemical energy.", "text/plain")})
+    document_id = uploaded.json()["id"]
+    assert client.post("/tutor/ask", json={"question": "Explain photosynthesis"}).status_code == 503
+    assert client.post("/flashcards/generate", json={"document_id": document_id, "count": 3}).status_code == 503
