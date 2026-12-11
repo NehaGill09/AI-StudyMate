@@ -18,6 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. DATABASE_URL=sqlite:///./ci-migrations.db alembic upgrade head
       - run: PYTHONPATH=. pytest -q
   web:
     runs-on: ubuntu-latest
@@ -29,8 +30,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
-          cache-dependency-path: apps/web/package.json
       - run: npm install
       - run: npm run typecheck
       - run: npm run build
