@@ -38,11 +38,11 @@ export default function Home() {
   }, []);
 
   const navItems = [
-    { label: "Overview", icon: LayoutDashboard },
-    { label: "My Library", icon: Library },
-    { label: "AI Tutor", icon: MessageCircle },
-    { label: "Flashcards", icon: BrainCircuit },
-    { label: "Study Planner", icon: CalendarDays }
+    { label: "Overview", icon: LayoutDashboard, href: "/" },
+    { label: "My Library", icon: Library, href: "/library" },
+    { label: "AI Tutor", icon: MessageCircle, href: "/tutor" },
+    { label: "Flashcards", icon: BrainCircuit, href: "/flashcards" },
+    { label: "Study Planner", icon: CalendarDays, href: "/planner" }
   ];
 
   return (
@@ -51,7 +51,7 @@ export default function Home() {
         <a className="brand" href="#"><span className="brand-mark"><GraduationCap size={21}/></span><span>study<span className="brand-accent">mate</span><small>YOUR AI LEARNING SPACE</small></span></a>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="nav-list" aria-label="Main navigation">
-          {navItems.map(({ label, icon: Icon }) => <button key={label} onClick={() => setActiveNav(label)} className={`nav-link ${activeNav === label ? "active" : ""}`}><Icon size={18}/><span>{label}</span>{label === "AI Tutor" && <span className="nav-new">AI</span>}</button>)}
+          {navItems.map(({ label, icon: Icon, href }) => <a key={label} href={href} className={`nav-link ${activeNav === label ? "active" : ""}`}><Icon size={18}/><span>{label}</span>{label === "AI Tutor" && <span className="nav-new">AI</span>}</a>)}
         </nav>
         <div className="sidebar-bottom">
           <div className="upgrade-card"><span className="upgrade-icon"><Sparkles size={17}/></span><strong>Make learning click.</strong><p>Your personal study companion is getting ready.</p><button onClick={() => setActiveNav("AI Tutor")}>Explore AI Tutor <ChevronRight size={14}/></button></div>
