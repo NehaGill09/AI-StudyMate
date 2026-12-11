@@ -8,7 +8,7 @@ An AI-powered learning workspace for document-grounded study, active recall, spa
 - **API:** FastAPI, Pydantic v2, SQLAlchemy 2, Alembic
 - **Authentication:** Argon2 password hashing, signed JWT session in an HttpOnly cookie
 - **Data:** PostgreSQL; Redis reserved for cache and background work
-- **AI:** provider-agnostic service boundary; keys remain server-side
+- **AI:** OpenAI-compatible chat-completions adapter; provider keys remain server-side
 - **Operations:** Docker Compose, health checks, GitHub Actions CI
 
 ## Repository layout
@@ -47,6 +47,17 @@ For local non-Docker API development, install `services/api/requirements.txt`, s
 
 The session is stored in an HttpOnly cookie and is not exposed to browser JavaScript. Browser requests must use `credentials: "include"`. In production, set `AUTH_COOKIE_SECURE=true`, use HTTPS, set a high-entropy `APP_SECRET_KEY`, and configure exact trusted `CORS_ORIGINS`. SameSite=Lax is the default; review the deployment topology and CSRF protections before allowing cross-site cookie use.
 
+## Learning workspace APIs
+
+- `POST /documents` — upload PDF, DOCX, TXT or Markdown; extracted text is stored against the signed-in account.
+- `GET /documents` / `GET /documents/{id}` / `DELETE /documents/{id}` — manage your private study library.
+- `POST /tutor/ask` — answer questions using only your selected notes and return cited document names.
+- `POST /flashcards/generate` — create active-recall cards from one of your documents.
+- `GET /flashcards` / `POST /flashcards/{id}/review` — review cards and update a simple spaced-repetition interval.
+- `POST /study-plan/generate` / `GET /study-plan` / `POST /study-plan/{id}/complete` — create and track a personal study plan.
+
+Configure `AI_PROVIDER`, `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` on the API service to enable AI features. The adapter calls an OpenAI-compatible `/chat/completions` endpoint. Without a key, AI endpoints return HTTP 503 rather than pretending to generate AI content. The planner has a deterministic notes/profile-based fallback. Uploads accept PDF, DOCX, TXT and Markdown up to `MAX_UPLOAD_MB`; scanned PDFs require OCR and are not yet supported. Extracted document text remains stored until the user deletes the document.
+
 ## Engineering principles
 
 - Tenant-aware data access and least privilege.
@@ -60,4 +71,5 @@ The session is stored in an HttpOnly cookie and is not exposed to browser JavaSc
 
 - Phase 1: repository foundation and service skeleton.
 - Phase 2: account registration/login, secure cookie sessions, student profiles, migrations and auth tests.
-- Not yet implemented: document ingestion, AI tutor workflows, flashcard generation, study planning and production deployment.
+- Phase 3: private document library, text extraction, grounded AI tutor, AI flashcards, review scheduling, and personal study plans.
+- Still not implemented: OCR for scanned PDFs, background ingestion, advanced adaptive scheduling, production deployment and full security hardening.
