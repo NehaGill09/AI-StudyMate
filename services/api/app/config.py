@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     ai_provider: str = "disabled"
     ai_api_key: str = ""
     max_upload_mb: int = 20
+    access_token_minutes: int = 60
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: str = "lax"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
