@@ -17,3 +17,7 @@
 .auth-back{display:block;text-align:center;font-size:10px}
 .auth-nav-link{color:#7565d8;text-decoration:none;font-size:10px;font-weight:700}
 @media(max-width:480px){.auth-card{padding:28px 22px}.auth-card h1{font-size:25px}}
+
+.auth-nav-muted,.auth-nav-email{font-size:10px;color:#85869a;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.auth-nav-button{border:0;background:none;padding:0;cursor:pointer;font-family:'DM Sans'}
+.auth-nav-button:disabled{opacity:.6;cursor:wait}
