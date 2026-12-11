@@ -2,12 +2,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import auth, profile
+from app.routers import auth, documents, learning, profile
 
 settings = get_settings()
 app = FastAPI(
     title=settings.app_name,
-    version="0.2.0",
+    version="0.3.0",
     description="Secure learning workspace API for AI StudyMate.",
 )
 app.add_middleware(
@@ -19,6 +19,8 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(profile.router)
+app.include_router(documents.router)
+app.include_router(learning.router)
 
 
 @app.get("/health", tags=["operations"])
