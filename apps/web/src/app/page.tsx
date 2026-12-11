@@ -61,7 +61,7 @@ export default function Home() {
       <section className="main-panel">
         <header className="topbar">
           <div className="breadcrumb">Workspace <ChevronRight size={14}/> <strong>{activeNav}</strong></div>
-          <div className="top-actions"><div className="api-indicator"><span className={`status-dot ${apiStatus}`}/>{apiStatus === "checking" ? "Connecting" : apiStatus === "online" ? "API connected" : "Preview mode"}</div><button className="icon-button" aria-label="Search"><Search size={18}/></button><div className="avatar small">S</div></div>
+          <div className="top-actions"><div className="api-indicator"><span className={`status-dot ${apiStatus}`}/>{apiStatus === "checking" ? "Connecting" : apiStatus === "online" ? "API connected" : "Preview mode"}</div><a className="auth-nav-link" href="/auth/login">Sign in</a><a className="auth-nav-link" href="/auth/register">Create account</a><button className="icon-button" aria-label="Search"><Search size={18}/></button><div className="avatar small">S</div></div>
         </header>
 
         <div className="content">
