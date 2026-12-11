@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
     ai_provider: str = "disabled"
     ai_api_key: str = ""
+    ai_base_url: str = "https://api.openai.com/v1"
+    ai_model: str = "gpt-4o-mini"
     max_upload_mb: int = 20
     access_token_minutes: int = 60
     auth_cookie_secure: bool = False
