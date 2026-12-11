@@ -27,7 +27,7 @@ docs/                     Architecture and operational docs
 Requirements: Docker Desktop with Compose.
 
 1. Copy `.env.example` to `.env`.
-2. Set a unique `APP_SECRET_KEY` and a strong local PostgreSQL password.
+2. Set a unique `APP_SECRET_KEY` and a strong local PostgreSQL password. Keep the password in `DATABASE_URL` synchronized with `POSTGRES_PASSWORD`.
 3. Run `docker compose up --build`.
 4. In another terminal, run database migrations: `docker compose exec api alembic upgrade head`.
 5. API health: http://localhost:8000/health
