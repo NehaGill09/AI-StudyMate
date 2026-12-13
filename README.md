@@ -54,7 +54,7 @@ The session is stored in an HttpOnly cookie and is not exposed to browser JavaSc
 - `POST /tutor/ask` — answer questions using only your selected notes and return cited document names.
 - `POST /flashcards/generate` — create active-recall cards from one of your documents.
 - `GET /flashcards` / `POST /flashcards/{id}/review` — review cards and update a simple spaced-repetition interval.
-- `POST /study-plan/generate` / `GET /study-plan` / `POST /study-plan/{id}/complete` — create and track a personal study plan.
+- `POST /study-plan/generate` / `GET /study-plan` / `POST /study-plan/{id}/complete` — create and track a personal study plan.\n- `POST /quizzes/generate` / `GET /quizzes` / `GET /quizzes/{id}` / `POST /quizzes/{id}/attempts` — generate, take and score private practice quizzes.\n- `GET /analytics/summary` — account-scoped study metrics, quiz accuracy and recent attempts.
 
 Configure `AI_PROVIDER`, `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` on the API service to enable AI features. The adapter calls an OpenAI-compatible `/chat/completions` endpoint. Without a key, AI endpoints return HTTP 503 rather than pretending to generate AI content. The planner has a deterministic notes/profile-based fallback. Uploads accept PDF, DOCX, TXT and Markdown up to `MAX_UPLOAD_MB`; scanned PDFs require OCR and are not yet supported. Extracted document text remains stored until the user deletes the document.
 
