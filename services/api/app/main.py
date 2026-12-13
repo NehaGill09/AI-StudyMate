@@ -20,7 +20,8 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(profile.router)
 app.include_router(documents.router)
-app.include_router(learning.router)\napp.include_router(quizzes.router)
+app.include_router(learning.router)
+app.include_router(quizzes.router)
 
 
 @app.get("/health", tags=["operations"])
