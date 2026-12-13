@@ -192,7 +192,7 @@ def test_scanned_pdf_is_queued_for_background_ocr(client, monkeypatch):
 def test_adaptive_recommendations_use_learning_signals_and_are_account_scoped(client):
     from datetime import datetime, timedelta, timezone
     from app.database import get_db
-    from app.models import Flashcard, PlanTask, StudyDocument, QuizAttempt, Quiz
+    from sqlalchemy import select\n    from app.models import Flashcard, PlanTask, StudyDocument, QuizAttempt, Quiz, User
 
     client.post("/auth/register", json={"email": "adaptive@example.com", "password": "password-123"})
     db = next(app.dependency_overrides[get_db]())
@@ -200,12 +200,12 @@ def test_adaptive_recommendations_use_learning_signals_and_are_account_scoped(cl
         document = StudyDocument(user_id=1, filename="algebra.txt", file_type="txt", content="Algebra notes", character_count=13)
         db.add(document)
         db.flush()
-        card = Flashcard(user_id=1, document_id=document.id, question="Define a variable", answer="A symbol", due_at=datetime.now(timezone.utc) - timedelta(days=1))
-        quiz = Quiz(user_id=1, document_id=document.id, title="Algebra quiz", questions_json="[]")
+        card = Flashcard(user_id=owner.id, document_id=document.id, question="Define a variable", answer="A symbol", due_at=datetime.now(timezone.utc) - timedelta(days=1))
+        quiz = Quiz(user_id=owner.id, document_id=document.id, title="Algebra quiz", questions_json="[]")
         db.add_all([card, quiz])
         db.flush()
-        db.add(QuizAttempt(user_id=1, quiz_id=quiz.id, score=1, total=4, answers_json="[0,0,0,0]"))
-        db.add(PlanTask(user_id=1, day_number=1, title="Review equations", description="Practice", estimated_minutes=20))
+        db.add(QuizAttempt(user_id=owner.id, quiz_id=quiz.id, score=1, total=4, answers_json="[0,0,0,0]"))
+        db.add(PlanTask(user_id=owner.id, day_number=1, title="Review equations", description="Practice", estimated_minutes=20))
         db.commit()
     finally:
         db.close()
