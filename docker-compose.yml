@@ -41,6 +41,20 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  ocr-worker:
+    build: ./services/api
+    command: ["python", "-m", "app.ocr_worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://studymate:change-this-local-password@db:5432/studymate}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
   web:
     build: ./apps/web
     environment:
