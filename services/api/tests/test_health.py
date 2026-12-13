@@ -165,3 +165,25 @@ def test_quiz_scoring_and_analytics_are_account_scoped(client, monkeypatch):
     client.post("/auth/register", json={"email": "quiz-other@example.com", "password": "password-123"})
     assert client.get(f"/quizzes/{quiz_id}").status_code == 404
     assert client.get("/analytics/summary").json()["quizzes_completed"] == 0
+
+
+def test_scanned_pdf_is_queued_for_background_ocr(client, monkeypatch):
+    import io
+    from pypdf import PdfWriter
+    from app.routers import documents as document_router
+
+    queued = []
+    monkeypatch.setattr(document_router, "enqueue_ocr_task", queued.append)
+    writer = PdfWriter()
+    writer.add_blank_page(width=612, height=792)
+    output = io.BytesIO()
+    writer.write(output)
+
+    client.post("/auth/register", json={"email": "ocr@example.com", "password": "password-123"})
+    uploaded = client.post("/documents", files={"file": ("scan.pdf", output.getvalue(), "application/pdf")})
+    assert uploaded.status_code == 201
+    assert uploaded.json()["processing_status"] == "queued"
+    assert uploaded.json()["character_count"] == 0
+    assert queued == [uploaded.json()["id"]]
+    listed = client.get("/documents")
+    assert listed.json()[0]["processing_status"] == "queued"
