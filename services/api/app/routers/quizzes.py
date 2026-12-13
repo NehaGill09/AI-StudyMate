@@ -117,7 +117,7 @@ def adaptive_recommendations(user: User = Depends(get_current_user), db: Session
     attempts = db.scalars(select(QuizAttempt).where(QuizAttempt.user_id == user.id)).all()
     documents = db.scalars(select(StudyDocument).where(StudyDocument.user_id == user.id, StudyDocument.processing_status == "ready")).all()
 
-    due_cards = [card for card in cards if card.due_at <= now]
+    due_cards = [card for card in cards if (card.due_at.replace(tzinfo=timezone.utc) if card.due_at.tzinfo is None else card.due_at) <= now]
     total_questions = sum(attempt.total for attempt in attempts)
     total_correct = sum(attempt.score for attempt in attempts)
     accuracy = round(total_correct / total_questions * 100) if total_questions else None
