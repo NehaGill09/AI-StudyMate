@@ -58,7 +58,7 @@ The session is stored in an HttpOnly cookie and is not exposed to browser JavaSc
 
 Configure `AI_PROVIDER`, `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` on the API service to enable AI features. The adapter calls an OpenAI-compatible `/chat/completions` endpoint. Without a key, AI endpoints return HTTP 503 rather than pretending to generate AI content. The planner has a deterministic notes/profile-based fallback. Uploads accept PDF, DOCX, TXT and Markdown up to `MAX_UPLOAD_MB`; scanned PDFs require OCR and are not yet supported. Extracted document text remains stored until the user deletes the document.
 
-## Engineering principles
+## Quiz and analytics\n\nPractice quizzes are generated from a selected private document. Correct answers are kept server-side and only returned after submission; attempts are persisted for the signed-in account. The analytics summary aggregates document, flashcard, review, study-task and quiz-attempt metrics. Run the new migration with `docker compose exec api alembic upgrade head`.\n\n## Engineering principles
 
 - Tenant-aware data access and least privilege.
 - Validate uploads, enforce size/type limits, and avoid logging document contents.
