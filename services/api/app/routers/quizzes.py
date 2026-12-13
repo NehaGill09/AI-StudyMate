@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.ai import generate_json
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Quiz, QuizAttempt, StudyDocument, User
+from app.models import Flashcard, PlanTask, Quiz, QuizAttempt, StudyDocument, User
 
 router = APIRouter(tags=["quizzes"])
 
