@@ -5,7 +5,7 @@ import Link from "next/link";
 import { apiRequest } from "../lib/api";
 
 type Mode = "library" | "tutor" | "flashcards" | "planner";
-type StudyDocument = { id: number; filename: string; file_type: string; character_count: number };
+type StudyDocument = { id: number; filename: string; file_type: string; character_count: number; processing_status: string; processing_error?: string };
 type Flashcard = { id: number; document_id: number; question: string; answer: string; interval_days: number };
 type PlanTask = { id: number; day_number: number; title: string; description: string; estimated_minutes: number; completed: boolean };
 type TutorAnswer = { answer: string; key_points: string[]; sources: string[] };
@@ -49,7 +49,7 @@ export function LearningHub({ mode }: { mode: Mode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
-  async function upload(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {\n    if (mode !== "library") return;\n    const timer = window.setInterval(() => {\n      apiRequest<StudyDocument[]>("/documents").then(setDocuments).catch(() => undefined);\n    }, 4000);\n    return () => window.clearInterval(timer);\n  }, [mode]);\n\n  async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const input = form.elements.namedItem("study-file") as HTMLInputElement;
@@ -63,7 +63,7 @@ export function LearningHub({ mode }: { mode: Mode }) {
         const body = await response.json().catch(() => null);
         throw new Error(body?.detail || "Upload failed.");
       }
-      setNotice("Your study material is ready.");
+      const uploaded = await response.json() as StudyDocument;\n      setNotice(uploaded.processing_status === "queued" ? "Scanned PDF uploaded. OCR is processing it in the background." : "Your study material is ready.");
       input.value = "";
       await loadData();
     } catch (err) { setError(err instanceof Error ? err.message : "Upload failed."); }
@@ -145,7 +145,7 @@ export function LearningHub({ mode }: { mode: Mode }) {
             <form className="learning-form upload-form" onSubmit={upload}><input name="study-file" type="file" accept=".pdf,.docx,.txt,.md" required /><button className="primary-button" disabled={busy}>{busy ? "Uploading…" : "Upload notes"}</button></form>
           </section>
           <section className="learning-card"><h2>Your documents <span className="count-pill">{documents.length}</span></h2>
-            {documents.length === 0 ? <p className="empty-state">Your library is empty. Upload your first set of notes above.</p> : <div className="document-list">{documents.map((doc) => <div className="document-item" key={doc.id}><span className="document-icon">▤</span><div><strong>{doc.filename}</strong><small>{doc.file_type.toUpperCase()} · {doc.character_count.toLocaleString()} characters</small></div><button className="danger-link" onClick={() => removeDocument(doc.id)}>Delete</button></div>)}</div>}
+            {documents.length === 0 ? <p className="empty-state">Your library is empty. Upload your first set of notes above.</p> : <div className="document-list">{documents.map((doc) => <div className="document-item" key={doc.id}><span className="document-icon">▤</span><div><strong>{doc.filename}</strong><small>{doc.file_type.toUpperCase()} · {doc.character_count.toLocaleString()} characters</small><span className={`processing-badge ${doc.processing_status}`}>{doc.processing_status === "ready" ? "Ready" : doc.processing_status === "running" ? "OCR in progress" : doc.processing_status === "queued" ? "OCR queued" : "Processing failed"}</span>{doc.processing_error && <small className="processing-error">{doc.processing_error}</small>}</div><button className="danger-link" onClick={() => removeDocument(doc.id)}>Delete</button></div>)}</div>}
           </section>
         </>}
 
