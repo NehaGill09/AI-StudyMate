@@ -106,3 +106,72 @@ def analytics_summary(user: User = Depends(get_current_user), db: Session = Depe
         "quiz_accuracy": round(total_correct / total_questions * 100) if total_questions else 0,
         "recent_attempts": [{"score": a.score, "total": a.total, "percentage": round(a.score / a.total * 100), "completed_at": a.completed_at} for a in sorted(attempts, key=lambda a: a.completed_at, reverse=True)[:5]],
     }
+
+
+@router.get("/adaptive/recommendations")
+def adaptive_recommendations(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Return explainable, account-scoped next steps from existing learning signals."""
+    now = datetime.now(timezone.utc)
+    cards = db.scalars(select(Flashcard).where(Flashcard.user_id == user.id)).all()
+    tasks = db.scalars(select(PlanTask).where(PlanTask.user_id == user.id)).all()
+    attempts = db.scalars(select(QuizAttempt).where(QuizAttempt.user_id == user.id)).all()
+    documents = db.scalars(select(StudyDocument).where(StudyDocument.user_id == user.id, StudyDocument.processing_status == "ready")).all()
+
+    due_cards = [card for card in cards if card.due_at <= now]
+    total_questions = sum(attempt.total for attempt in attempts)
+    total_correct = sum(attempt.score for attempt in attempts)
+    accuracy = round(total_correct / total_questions * 100) if total_questions else None
+    open_tasks = [task for task in tasks if task.completed_at is None]
+    never_reviewed = sum(card.review_count == 0 for card in cards)
+
+    recommendations = []
+    if due_cards:
+        recommendations.append({
+            "key": "review-due", "title": "Clear your due flashcards",
+            "description": f"{len(due_cards)} card(s) are ready for spaced repetition. A short recall session helps strengthen memory.",
+            "reason": "Based on your flashcard due dates.", "priority": 1, "minutes": min(25, max(5, len(due_cards) * 2)),
+            "href": "/flashcards", "action": "Review flashcards",
+        })
+    if accuracy is not None and accuracy < 75:
+        recommendations.append({
+            "key": "strengthen-quiz-topics", "title": "Revisit topics from recent quizzes",
+            "description": f"Your overall quiz accuracy is {accuracy}%. Review the source notes, then retry a practice quiz.",
+            "reason": "Your saved quiz attempts show room to reinforce understanding.", "priority": 2, "minutes": 20,
+            "href": "/quizzes", "action": "Practice a quiz",
+        })
+    if open_tasks:
+        recommendations.append({
+            "key": "complete-plan", "title": "Continue your study plan",
+            "description": f"You have {len(open_tasks)} unfinished task(s). Complete the next one before adding more work.",
+            "reason": "Based on tasks in your current study plan.", "priority": 3, "minutes": min(45, open_tasks[0].estimated_minutes),
+            "href": "/planner", "action": "Open study planner",
+        })
+    if never_reviewed:
+        recommendations.append({
+            "key": "start-recall", "title": "Start active recall",
+            "description": f"{never_reviewed} flashcard(s) have not been reviewed yet. Try answering before revealing each response.",
+            "reason": "Based on your flashcard review history.", "priority": 4, "minutes": 15,
+            "href": "/flashcards", "action": "Start a review",
+        })
+    if not attempts and documents:
+        recommendations.append({
+            "key": "baseline-quiz", "title": "Check your understanding",
+            "description": "Take a short quiz from one of your ready study documents to establish a learning baseline.",
+            "reason": "You have study material but no saved quiz attempts yet.", "priority": 2, "minutes": 15,
+            "href": "/quizzes", "action": "Create a quiz",
+        })
+    if not recommendations:
+        recommendations.append({
+            "key": "keep-going", "title": "Build your next learning session",
+            "description": "Upload a set of notes, generate flashcards, or create a study plan to give your next session a clear focus.",
+            "reason": "There are not enough activity signals yet to prioritize a specific skill.", "priority": 5, "minutes": 15,
+            "href": "/library", "action": "Open your library",
+        })
+
+    recommendations.sort(key=lambda item: item["priority"])
+    return {
+        "quiz_accuracy": accuracy,
+        "due_cards": len(due_cards),
+        "open_tasks": len(open_tasks),
+        "recommendations": recommendations[:4],
+    }
