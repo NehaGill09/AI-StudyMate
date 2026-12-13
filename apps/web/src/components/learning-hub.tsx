@@ -49,7 +49,15 @@ export function LearningHub({ mode }: { mode: Mode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
-  useEffect(() => {\n    if (mode !== "library") return;\n    const timer = window.setInterval(() => {\n      apiRequest<StudyDocument[]>("/documents").then(setDocuments).catch(() => undefined);\n    }, 4000);\n    return () => window.clearInterval(timer);\n  }, [mode]);\n\n  async function upload(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (mode !== "library") return;
+    const timer = window.setInterval(() => {
+      apiRequest<StudyDocument[]>("/documents").then(setDocuments).catch(() => undefined);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [mode]);
+
+  async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const input = form.elements.namedItem("study-file") as HTMLInputElement;
@@ -63,7 +71,8 @@ export function LearningHub({ mode }: { mode: Mode }) {
         const body = await response.json().catch(() => null);
         throw new Error(body?.detail || "Upload failed.");
       }
-      const uploaded = await response.json() as StudyDocument;\n      setNotice(uploaded.processing_status === "queued" ? "Scanned PDF uploaded. OCR is processing it in the background." : "Your study material is ready.");
+      const uploaded = await response.json() as StudyDocument;
+      setNotice(uploaded.processing_status === "queued" ? "Scanned PDF uploaded. OCR is processing it in the background." : "Your study material is ready.");
       input.value = "";
       await loadData();
     } catch (err) { setError(err instanceof Error ? err.message : "Upload failed."); }
