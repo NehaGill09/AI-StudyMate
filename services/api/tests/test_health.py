@@ -126,3 +126,42 @@ def test_ai_tools_require_provider_configuration(client):
     document_id = uploaded.json()["id"]
     assert client.post("/tutor/ask", json={"question": "Explain photosynthesis"}).status_code == 503
     assert client.post("/flashcards/generate", json={"document_id": document_id, "count": 3}).status_code == 503
+
+
+def test_quiz_scoring_and_analytics_are_account_scoped(client, monkeypatch):
+    from app.routers import quizzes as quiz_router
+
+    async def fake_generate_json(system_prompt, user_prompt):
+        return {"questions": [
+            {"question": f"Question {i + 1}?", "options": ["A", "B", "C", "D"], "correct_index": 1, "explanation": "B is supported by the notes."}
+            for i in range(3)
+        ]}
+
+    monkeypatch.setattr(quiz_router, "generate_json", fake_generate_json)
+    client.post("/auth/register", json={"email": "quiz-owner@example.com", "password": "password-123"})
+    upload = client.post("/documents", files={"file": ("notes.txt", b"Core study notes.", "text/plain")})
+    document_id = upload.json()["id"]
+
+    generated = client.post("/quizzes/generate", json={"document_id": document_id, "count": 3})
+    assert generated.status_code == 200
+    quiz_id = generated.json()["id"]
+    assert "correct_index" not in generated.json()["questions"][0]
+
+    quiz = client.get(f"/quizzes/{quiz_id}")
+    assert quiz.status_code == 200
+    assert "correct_index" not in quiz.json()["questions"][0]
+
+    submitted = client.post(f"/quizzes/{quiz_id}/attempts", json={"answers": [1, 0, 1]})
+    assert submitted.status_code == 200
+    assert submitted.json()["score"] == 2
+    assert submitted.json()["percentage"] == 67
+
+    summary = client.get("/analytics/summary")
+    assert summary.status_code == 200
+    assert summary.json()["quizzes_completed"] == 1
+    assert summary.json()["quiz_accuracy"] == 67
+
+    client.post("/auth/logout")
+    client.post("/auth/register", json={"email": "quiz-other@example.com", "password": "password-123"})
+    assert client.get(f"/quizzes/{quiz_id}").status_code == 404
+    assert client.get("/analytics/summary").json()["quizzes_completed"] == 0
