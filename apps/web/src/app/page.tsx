@@ -42,7 +42,9 @@ export default function Home() {
     { label: "My Library", icon: Library, href: "/library" },
     { label: "AI Tutor", icon: MessageCircle, href: "/tutor" },
     { label: "Flashcards", icon: BrainCircuit, href: "/flashcards" },
-    { label: "Study Planner", icon: CalendarDays, href: "/planner" },\n    { label: "Quizzes", icon: CheckCircle2, href: "/quizzes" },\n    { label: "Analytics", icon: ChartNoAxesCombined, href: "/analytics" }
+    { label: "Study Planner", icon: CalendarDays, href: "/planner" },
+    { label: "Quizzes", icon: CheckCircle2, href: "/quizzes" },
+    { label: "Analytics", icon: ChartNoAxesCombined, href: "/analytics" }
   ];
 
   return (
