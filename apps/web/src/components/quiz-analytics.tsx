@@ -19,7 +19,8 @@ export function QuizAnalytics({ mode }: { mode: "quizzes" | "analytics" }) {
   const [activeQuiz, setActiveQuiz] = useState<{ id: number; title: string; questions: Question[] } | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
   const [result, setResult] = useState<Result | null>(null);
-  const [analytics, setAnalytics] = useState<Analytics | null>(null);\n  const [adaptive, setAdaptive] = useState<AdaptivePlan | null>(null);
+  const [analytics, setAnalytics] = useState<Analytics | null>(null);
+  const [adaptive, setAdaptive] = useState<AdaptivePlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -29,7 +30,10 @@ export function QuizAnalytics({ mode }: { mode: "quizzes" | "analytics" }) {
       if (mode === "quizzes") {
         const [documents, saved] = await Promise.all([apiRequest<DocumentItem[]>("/documents"), apiRequest<QuizItem[]>("/quizzes")]);
         setDocs(documents); setQuizzes(saved); if (documents.length) setSelectedDoc(String(documents[0].id));
-      } else {\n        const [summary, plan] = await Promise.all([apiRequest<Analytics>("/analytics/summary"), apiRequest<AdaptivePlan>("/adaptive/recommendations")]);\n        setAnalytics(summary); setAdaptive(plan);\n      }
+      } else {
+        const [summary, plan] = await Promise.all([apiRequest<Analytics>("/analytics/summary"), apiRequest<AdaptivePlan>("/adaptive/recommendations")]);
+        setAnalytics(summary); setAdaptive(plan);
+      }
     };
     load().catch((e) => setError(e instanceof Error ? e.message : "Could not load this page."));
   }, [mode]);
@@ -74,7 +78,8 @@ export function QuizAnalytics({ mode }: { mode: "quizzes" | "analytics" }) {
       </>}
       {mode === "analytics" && analytics && <>
         <div className="stats-grid analytics-grid">{[["Documents",analytics.documents],["Flashcards",analytics.flashcards],["Reviews completed",analytics.reviews_completed],["Cards due",analytics.cards_due],["Quizzes taken",analytics.quizzes_completed],["Quiz accuracy",`${analytics.quiz_accuracy}%`],["Tasks completed",analytics.tasks_completed],["Planned tasks",analytics.tasks_total]].map(([label,value]) => <div className="stat-card" key={String(label)}><div><small>{label}</small><strong>{value}</strong></div></div>)}</div>
-        <section className="learning-card adaptive-card"><div className="adaptive-heading"><div><span className="eyebrow">PERSONALIZED NEXT STEPS</span><h2>Your adaptive study plan</h2><p>Recommendations update as you review cards, complete tasks and submit quizzes.</p></div><span className="count-pill">Live insights</span></div>{adaptive && <><div className="adaptive-signals"><span>Quiz accuracy: <strong>{adaptive.quiz_accuracy === null ? "Not enough data" : `${adaptive.quiz_accuracy}%`}</strong></span><span>Cards due: <strong>{adaptive.due_cards}</strong></span><span>Open tasks: <strong>{adaptive.open_tasks}</strong></span></div><div className="adaptive-list">{adaptive.recommendations.map((item) => <article className="adaptive-item" key={item.key}><div className="adaptive-rank">{item.priority}</div><div className="adaptive-copy"><strong>{item.title}</strong><p>{item.description}</p><small>{item.reason} · About {item.minutes} min</small></div><Link className="text-button" href={item.href}>{item.action} →</Link></article>)}</div></>}</section>\n        <section className="learning-card"><h2>Recent quiz attempts</h2>{analytics.recent_attempts.length ? analytics.recent_attempts.map((attempt,i) => <div className="document-item" key={i}><span className="document-icon">◎</span><div><strong>{attempt.score} / {attempt.total} correct</strong><small>{new Date(attempt.completed_at).toLocaleString()}</small></div><span className="count-pill">{attempt.percentage}%</span></div>) : <p className="empty-state">Complete a practice quiz to see your scores here. <Link href="/quizzes">Start a quiz</Link>.</p>}</section>
+        <section className="learning-card adaptive-card"><div className="adaptive-heading"><div><span className="eyebrow">PERSONALIZED NEXT STEPS</span><h2>Your adaptive study plan</h2><p>Recommendations update as you review cards, complete tasks and submit quizzes.</p></div><span className="count-pill">Live insights</span></div>{adaptive && <><div className="adaptive-signals"><span>Quiz accuracy: <strong>{adaptive.quiz_accuracy === null ? "Not enough data" : `${adaptive.quiz_accuracy}%`}</strong></span><span>Cards due: <strong>{adaptive.due_cards}</strong></span><span>Open tasks: <strong>{adaptive.open_tasks}</strong></span></div><div className="adaptive-list">{adaptive.recommendations.map((item) => <article className="adaptive-item" key={item.key}><div className="adaptive-rank">{item.priority}</div><div className="adaptive-copy"><strong>{item.title}</strong><p>{item.description}</p><small>{item.reason} · About {item.minutes} min</small></div><Link className="text-button" href={item.href}>{item.action} →</Link></article>)}</div></>}</section>
+        <section className="learning-card"><h2>Recent quiz attempts</h2>{analytics.recent_attempts.length ? analytics.recent_attempts.map((attempt,i) => <div className="document-item" key={i}><span className="document-icon">◎</span><div><strong>{attempt.score} / {attempt.total} correct</strong><small>{new Date(attempt.completed_at).toLocaleString()}</small></div><span className="count-pill">{attempt.percentage}%</span></div>) : <p className="empty-state">Complete a practice quiz to see your scores here. <Link href="/quizzes">Start a quiz</Link>.</p>}</section>
       </>}
     </section>
   </main>;
