@@ -60,6 +60,7 @@ class Flashcard(Base):
     answer: Mapped[str] = mapped_column(Text, nullable=False)
     interval_days: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     review_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
