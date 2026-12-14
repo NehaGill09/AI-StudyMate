@@ -242,11 +242,16 @@ def test_daily_activity_tracks_reviews_quizzes_and_tasks_in_profile_timezone(cli
         db.add(quiz)
         db.flush()
         now = datetime.now(timezone.utc)
-        db.add(Flashcard(user_id=owner.id, document_id=document.id, question="Q", answer="A", last_reviewed_at=now))
+        card = Flashcard(user_id=owner.id, document_id=document.id, question="Q", answer="A")
+        db.add(card)
         db.add(PlanTask(user_id=owner.id, day_number=1, title="Read", description="Read notes", estimated_minutes=15, completed_at=now))
         db.add(QuizAttempt(user_id=owner.id, quiz_id=quiz.id, score=1, total=1, answers_json="[0]", completed_at=now))
         db.commit()
+        card_id = card.id
 
+    reviewed = client.post(f"/flashcards/{card_id}/review")
+    assert reviewed.status_code == 200
+    assert reviewed.json()["review_count"] == 1
     response = client.get("/analytics/activity")
     assert response.status_code == 200
     data = response.json()
