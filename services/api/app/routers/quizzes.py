@@ -212,7 +212,11 @@ def analytics_activity(user: User = Depends(get_current_user), db: Session = Dep
     for attempt in attempts:
         record_activity(attempt.completed_at)
 
-    daily_goal = 3
+    daily_goal = user.profile.daily_goal_actions if user.profile else 3
+    reminder_enabled = bool(user.profile.reminder_enabled) if user.profile else False
+    reminder_time = user.profile.reminder_time if user.profile else "18:00"
+    local_now = now.astimezone(student_tz)
+    reminder_due = reminder_enabled and local_now.strftime("%H:%M") >= reminder_time and activity_counts.get(today, 0) < daily_goal
     week = []
     for offset in range(6, -1, -1):
         day = today - timedelta(days=offset)
@@ -246,6 +250,9 @@ def analytics_activity(user: User = Depends(get_current_user), db: Session = Dep
     return {
         "timezone": timezone_name,
         "daily_goal": daily_goal,
+        "reminder_enabled": reminder_enabled,
+        "reminder_time": reminder_time,
+        "reminder_due": reminder_due,
         "today_actions": activity_counts.get(today, 0),
         "current_streak": current_streak,
         "best_streak": best_streak,
