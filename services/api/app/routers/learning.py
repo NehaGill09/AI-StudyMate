@@ -95,7 +95,9 @@ def review_flashcard(card_id: int, rating: int = 3, user: User = Depends(get_cur
         card.interval_days = 1
     else:
         card.interval_days = min(60, max(1, card.interval_days * (2 if rating >= 4 else 1)))
-    card.due_at = datetime.now(timezone.utc) + timedelta(days=card.interval_days)
+    reviewed_at = datetime.now(timezone.utc)
+    card.last_reviewed_at = reviewed_at
+    card.due_at = reviewed_at + timedelta(days=card.interval_days)
     card.review_count += 1
     db.commit()
     return {"id": card.id, "interval_days": card.interval_days, "due_at": card.due_at, "review_count": card.review_count}
