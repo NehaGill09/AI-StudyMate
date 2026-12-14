@@ -64,7 +64,7 @@ Configure `AI_PROVIDER`, `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` on the API s
 
 The `ocr-worker` Compose service consumes document IDs from Redis, renders scanned PDF pages with PyMuPDF, and runs Tesseract OCR. The API returns a document with `processing_status` set to `queued`; poll `GET /documents` or `GET /documents/{id}` until it becomes `ready` or `failed`. OCR text then becomes available to the tutor, flashcard and quiz features. The original PDF bytes are discarded after successful or failed processing. Install additional Tesseract language packs and set the OCR language explicitly before supporting non-English documents.
 
-Apply migration `0004_document_ocr` with `docker compose exec api alembic upgrade head`.
+Apply database changes with `docker compose exec api alembic upgrade head`; this applies the OCR and later migrations in order.
 
 ## Quiz and analytics
 
@@ -73,7 +73,7 @@ Practice quizzes are generated from a selected private document. Correct answers
 ## Daily goals and study activity
 
 - `GET /analytics/activity` — account-scoped daily action counts, a seven-day activity strip, current and best streaks, and daily-goal progress. Dates use the timezone saved in the student profile (UTC fallback).
-- A study action is a flashcard review, completed planner task, or submitted quiz. The default goal is three actions per local day. Flashcard review timestamps are tracked from this release onward.
+- A study action is a flashcard review, completed planner task, or submitted quiz. The default goal is three actions per local day. Flashcard review timestamps are tracked from this release onward; existing reviews from before migration `0005_flashcard_review_time` are not retroactively dated. Apply the migration with `docker compose exec api alembic upgrade head`.
 
 ## Adaptive study recommendations
 
@@ -94,6 +94,7 @@ Practice quizzes are generated from a selected private document. Correct answers
 - Phase 1: repository foundation and service skeleton.
 - Phase 2: account registration/login, secure cookie sessions, student profiles, migrations and auth tests.
 - Phase 3: private document library, text extraction, grounded AI tutor, AI flashcards, review scheduling, and personal study plans.
+- Phase 4: practice quizzes, scored attempts and learning analytics.
 - Phase 5: scanned-PDF OCR with a Redis-backed background worker and processing-status polling.
 - Phase 6: adaptive study recommendations using quiz, flashcard and planner signals.
 - Phase 7: timezone-aware daily goals, activity tracking and study streaks.
