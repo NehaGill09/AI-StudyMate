@@ -175,3 +175,80 @@ def adaptive_recommendations(user: User = Depends(get_current_user), db: Session
         "open_tasks": len(open_tasks),
         "recommendations": recommendations[:4],
     }
+
+
+@router.get("/analytics/activity")
+def analytics_activity(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Summarize real study actions in the student's local timezone."""
+    from datetime import date, timedelta
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+    timezone_name = user.profile.timezone if user.profile and user.profile.timezone else "UTC"
+    try:
+        student_tz = ZoneInfo(timezone_name)
+    except ZoneInfoNotFoundError:
+        timezone_name = "UTC"
+        student_tz = ZoneInfo("UTC")
+
+    now = datetime.now(timezone.utc)
+    today = now.astimezone(student_tz).date()
+    cards = db.scalars(select(Flashcard).where(Flashcard.user_id == user.id, Flashcard.last_reviewed_at.is_not(None))).all()
+    tasks = db.scalars(select(PlanTask).where(PlanTask.user_id == user.id, PlanTask.completed_at.is_not(None))).all()
+    attempts = db.scalars(select(QuizAttempt).where(QuizAttempt.user_id == user.id)).all()
+
+    activity_counts = {}
+    def record_activity(timestamp):
+        if timestamp is None:
+            return
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        local_day = timestamp.astimezone(student_tz).date()
+        activity_counts[local_day] = activity_counts.get(local_day, 0) + 1
+
+    for card in cards:
+        record_activity(card.last_reviewed_at)
+    for task in tasks:
+        record_activity(task.completed_at)
+    for attempt in attempts:
+        record_activity(attempt.completed_at)
+
+    daily_goal = 3
+    week = []
+    for offset in range(6, -1, -1):
+        day = today - timedelta(days=offset)
+        actions = activity_counts.get(day, 0)
+        week.append({
+            "date": day.isoformat(),
+            "label": day.strftime("%a"),
+            "actions": actions,
+            "goal_met": actions >= daily_goal,
+            "is_today": day == today,
+        })
+
+    current_anchor = today if activity_counts.get(today, 0) else today - timedelta(days=1)
+    current_streak = 0
+    cursor = current_anchor
+    while activity_counts.get(cursor, 0):
+        current_streak += 1
+        cursor -= timedelta(days=1)
+
+    best_streak = 0
+    run = 0
+    previous = None
+    for day in sorted(activity_counts):
+        if previous is not None and day == previous + timedelta(days=1):
+            run += 1
+        else:
+            run = 1
+        best_streak = max(best_streak, run)
+        previous = day
+
+    return {
+        "timezone": timezone_name,
+        "daily_goal": daily_goal,
+        "today_actions": activity_counts.get(today, 0),
+        "current_streak": current_streak,
+        "best_streak": best_streak,
+        "active_days": len(activity_counts),
+        "week": week,
+    }
