@@ -75,6 +75,12 @@ Practice quizzes are generated from a selected private document. Correct answers
 - `GET /analytics/activity` — account-scoped daily action counts, a seven-day activity strip, current and best streaks, and daily-goal progress. Dates use the timezone saved in the student profile (UTC fallback).
 - A study action is a flashcard review, completed planner task, or submitted quiz. The default goal is three actions per local day. Flashcard review timestamps are tracked from this release onward; existing reviews from before migration `0005_flashcard_review_time` are not retroactively dated. Apply the migration with `docker compose exec api alembic upgrade head`.
 
+## Custom daily goals and reminders
+
+- `GET /users/me/study-preferences` and `PUT /users/me/study-preferences` — configure a daily goal of 1–20 study actions and an optional local-time in-app reminder.
+- `GET /analytics/activity` includes the configured goal and reminder state. When the reminder time has passed and the goal is incomplete, the dashboard shows a check-in prompt while the student is using the app. This is an in-app reminder, not an email, push notification, or background alert.
+- Apply migration `0006_study_preferences` with `docker compose exec api alembic upgrade head`.
+
 ## Adaptive study recommendations
 
 - `GET /adaptive/recommendations` — account-scoped, explainable next-step recommendations derived from quiz accuracy, flashcard due dates/review history, ready documents and unfinished plan tasks.
@@ -98,4 +104,5 @@ Practice quizzes are generated from a selected private document. Correct answers
 - Phase 5: scanned-PDF OCR with a Redis-backed background worker and processing-status polling.
 - Phase 6: adaptive study recommendations using quiz, flashcard and planner signals.
 - Phase 7: timezone-aware daily goals, activity tracking and study streaks.
-- Remaining: production deployment and full security hardening.
+- Phase 8: configurable daily action goals and optional local-time in-app reminders.
+- Remaining: browser push/email notifications, production deployment and full security hardening.
