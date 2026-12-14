@@ -54,16 +54,33 @@ The session is stored in an HttpOnly cookie and is not exposed to browser JavaSc
 - `POST /tutor/ask` — answer questions using only your selected notes and return cited document names.
 - `POST /flashcards/generate` — create active-recall cards from one of your documents.
 - `GET /flashcards` / `POST /flashcards/{id}/review` — review cards and update a simple spaced-repetition interval.
-- `POST /study-plan/generate` / `GET /study-plan` / `POST /study-plan/{id}/complete` — create and track a personal study plan.\n- `POST /quizzes/generate` / `GET /quizzes` / `GET /quizzes/{id}` / `POST /quizzes/{id}/attempts` — generate, take and score private practice quizzes.\n- `GET /analytics/summary` — account-scoped study metrics, quiz accuracy and recent attempts.
+- `POST /study-plan/generate` / `GET /study-plan` / `POST /study-plan/{id}/complete` — create and track a personal study plan.
+- `POST /quizzes/generate` / `GET /quizzes` / `GET /quizzes/{id}` / `POST /quizzes/{id}/attempts` — generate, take and score private practice quizzes.
+- `GET /analytics/summary` — account-scoped study metrics, quiz accuracy and recent attempts.
 
 Configure `AI_PROVIDER`, `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` on the API service to enable AI features. The adapter calls an OpenAI-compatible `/chat/completions` endpoint. Without a key, AI endpoints return HTTP 503 rather than pretending to generate AI content. The planner has a deterministic notes/profile-based fallback. Uploads accept PDF, DOCX, TXT and Markdown up to `MAX_UPLOAD_MB`; scanned PDFs are OCR-processed asynchronously by the Redis-backed worker (English OCR by default, maximum 100 pages). Extracted document text remains stored until the user deletes the document.
 
-## Asynchronous OCR\n\nThe `ocr-worker` Compose service consumes document IDs from Redis, renders scanned PDF pages with PyMuPDF, and runs Tesseract OCR. The API returns a document with `processing_status` set to `queued`; poll `GET /documents` or `GET /documents/{id}` until it becomes `ready` or `failed`. OCR text then becomes available to the tutor, flashcard and quiz features. The original PDF bytes are discarded after successful or failed processing. Install additional Tesseract language packs and set the OCR language explicitly before supporting non-English documents.\n\nApply migration `0004_document_ocr` with `docker compose exec api alembic upgrade head`.\n\n## Quiz and analytics\n\nPractice quizzes are generated from a selected private document. Correct answers are kept server-side and only returned after submission; attempts are persisted for the signed-in account. The analytics summary aggregates document, flashcard, review, study-task and quiz-attempt metrics. Run the new migration with `docker compose exec api alembic upgrade head`.\n\n## Daily goals and study activity
+## Asynchronous OCR
+
+The `ocr-worker` Compose service consumes document IDs from Redis, renders scanned PDF pages with PyMuPDF, and runs Tesseract OCR. The API returns a document with `processing_status` set to `queued`; poll `GET /documents` or `GET /documents/{id}` until it becomes `ready` or `failed`. OCR text then becomes available to the tutor, flashcard and quiz features. The original PDF bytes are discarded after successful or failed processing. Install additional Tesseract language packs and set the OCR language explicitly before supporting non-English documents.
+
+Apply migration `0004_document_ocr` with `docker compose exec api alembic upgrade head`.
+
+## Quiz and analytics
+
+Practice quizzes are generated from a selected private document. Correct answers are kept server-side and only returned after submission; attempts are persisted for the signed-in account. The analytics summary aggregates document, flashcard, review, study-task and quiz-attempt metrics. Run the new migration with `docker compose exec api alembic upgrade head`.
+
+## Daily goals and study activity
 
 - `GET /analytics/activity` — account-scoped daily action counts, a seven-day activity strip, current and best streaks, and daily-goal progress. Dates use the timezone saved in the student profile (UTC fallback).
 - A study action is a flashcard review, completed planner task, or submitted quiz. The default goal is three actions per local day. Flashcard review timestamps are tracked from this release onward.
 
-## Adaptive study recommendations\n\n- `GET /adaptive/recommendations` — account-scoped, explainable next-step recommendations derived from quiz accuracy, flashcard due dates/review history, ready documents and unfinished plan tasks.\n- Recommendations are deterministic and require no AI provider key or schema migration. They refresh with current learning activity and include a reason, estimated duration and destination action.\n\n## Engineering principles
+## Adaptive study recommendations
+
+- `GET /adaptive/recommendations` — account-scoped, explainable next-step recommendations derived from quiz accuracy, flashcard due dates/review history, ready documents and unfinished plan tasks.
+- Recommendations are deterministic and require no AI provider key or schema migration. They refresh with current learning activity and include a reason, estimated duration and destination action.
+
+## Engineering principles
 
 - Tenant-aware data access and least privilege.
 - Validate uploads, enforce size/type limits, and avoid logging document contents.
@@ -77,5 +94,7 @@ Configure `AI_PROVIDER`, `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` on the API s
 - Phase 1: repository foundation and service skeleton.
 - Phase 2: account registration/login, secure cookie sessions, student profiles, migrations and auth tests.
 - Phase 3: private document library, text extraction, grounded AI tutor, AI flashcards, review scheduling, and personal study plans.
-- Phase 5: scanned-PDF OCR with a Redis-backed background worker and processing-status polling.\n- Phase 6: adaptive study recommendations using quiz, flashcard and planner signals.
-- Phase 7: timezone-aware daily goals, activity tracking and study streaks.\n- Remaining: production deployment and full security hardening.
+- Phase 5: scanned-PDF OCR with a Redis-backed background worker and processing-status polling.
+- Phase 6: adaptive study recommendations using quiz, flashcard and planner signals.
+- Phase 7: timezone-aware daily goals, activity tracking and study streaks.
+- Remaining: production deployment and full security hardening.
