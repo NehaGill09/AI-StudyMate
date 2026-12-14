@@ -281,15 +281,18 @@ def test_custom_study_preferences_update_activity_and_reminder(client):
     invalid_time = client.put("/users/me/study-preferences", json={"daily_goal_actions": 5, "reminder_enabled": True, "reminder_time": "25:99"})
     assert invalid_time.status_code == 422
 
-    updated = client.put("/users/me/study-preferences", json={"daily_goal_actions": 5, "reminder_enabled": True, "reminder_time": "19:30"})
+    from datetime import datetime, timezone
+    reminder_time = datetime.now(timezone.utc).strftime("%H:%M")
+    updated = client.put("/users/me/study-preferences", json={"daily_goal_actions": 5, "reminder_enabled": True, "reminder_time": reminder_time})
     assert updated.status_code == 200
-    assert updated.json() == {"daily_goal_actions": 5, "reminder_enabled": True, "reminder_time": "19:30"}
+    assert updated.json() == {"daily_goal_actions": 5, "reminder_enabled": True, "reminder_time": reminder_time}
 
     activity = client.get("/analytics/activity")
     assert activity.status_code == 200
     assert activity.json()["daily_goal"] == 5
     assert activity.json()["reminder_enabled"] is True
-    assert activity.json()["reminder_time"] == "19:30"
+    assert activity.json()["reminder_time"] == reminder_time
+    assert activity.json()["reminder_due"] is True
     assert activity.json()["today_actions"] == 0
 
     client.post("/auth/logout")
