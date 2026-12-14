@@ -180,7 +180,7 @@ def adaptive_recommendations(user: User = Depends(get_current_user), db: Session
 @router.get("/analytics/activity")
 def analytics_activity(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Summarize real study actions in the student's local timezone."""
-    from datetime import date, timedelta
+    from datetime import timedelta
     from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
     timezone_name = user.profile.timezone if user.profile and user.profile.timezone else "UTC"
