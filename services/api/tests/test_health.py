@@ -268,3 +268,33 @@ def test_daily_activity_tracks_reviews_quizzes_and_tasks_in_profile_timezone(cli
     assert other.status_code == 200
     assert other.json()["today_actions"] == 0
     assert other.json()["current_streak"] == 0
+
+
+def test_custom_study_preferences_update_activity_and_reminder(client):
+    client.post("/auth/register", json={"email": "preferences@example.com", "password": "password-123"})
+    defaults = client.get("/users/me/study-preferences")
+    assert defaults.status_code == 200
+    assert defaults.json() == {"daily_goal_actions": 3, "reminder_enabled": False, "reminder_time": "18:00"}
+
+    invalid_goal = client.put("/users/me/study-preferences", json={"daily_goal_actions": 0, "reminder_enabled": True, "reminder_time": "19:30"})
+    assert invalid_goal.status_code == 422
+    invalid_time = client.put("/users/me/study-preferences", json={"daily_goal_actions": 5, "reminder_enabled": True, "reminder_time": "25:99"})
+    assert invalid_time.status_code == 422
+
+    updated = client.put("/users/me/study-preferences", json={"daily_goal_actions": 5, "reminder_enabled": True, "reminder_time": "19:30"})
+    assert updated.status_code == 200
+    assert updated.json() == {"daily_goal_actions": 5, "reminder_enabled": True, "reminder_time": "19:30"}
+
+    activity = client.get("/analytics/activity")
+    assert activity.status_code == 200
+    assert activity.json()["daily_goal"] == 5
+    assert activity.json()["reminder_enabled"] is True
+    assert activity.json()["reminder_time"] == "19:30"
+    assert activity.json()["today_actions"] == 0
+
+    client.post("/auth/logout")
+    client.post("/auth/register", json={"email": "preferences-other@example.com", "password": "password-123"})
+    other = client.get("/users/me/study-preferences")
+    assert other.status_code == 200
+    assert other.json()["daily_goal_actions"] == 3
+    assert other.json()["reminder_enabled"] is False
