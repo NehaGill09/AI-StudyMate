@@ -224,3 +224,42 @@ def test_adaptive_recommendations_use_learning_signals_and_are_account_scoped(cl
     assert other.status_code == 200
     assert other.json()["due_cards"] == 0
     assert other.json()["quiz_accuracy"] is None
+
+
+def test_daily_activity_tracks_reviews_quizzes_and_tasks_in_profile_timezone(client):
+    from datetime import datetime, timedelta, timezone
+    from sqlalchemy import select
+    from app.models import Flashcard, PlanTask, StudyDocument, QuizAttempt, Quiz, User
+
+    client.post("/auth/register", json={"email": "activity@example.com", "password": "password-123"})
+    client.put("/users/me/profile", json={"display_name": "Learner", "learning_goal": "Study daily", "timezone": "Asia/Karachi"})
+    with TestingSessionLocal() as db:
+        owner = db.scalar(select(User).where(User.email == "activity@example.com"))
+        document = StudyDocument(user_id=owner.id, filename="notes.txt", file_type="txt", content="Study notes", character_count=11)
+        db.add(document)
+        db.flush()
+        quiz = Quiz(user_id=owner.id, document_id=document.id, title="Practice", questions_json="[]")
+        db.add(quiz)
+        db.flush()
+        now = datetime.now(timezone.utc)
+        db.add(Flashcard(user_id=owner.id, document_id=document.id, question="Q", answer="A", last_reviewed_at=now))
+        db.add(PlanTask(user_id=owner.id, day_number=1, title="Read", description="Read notes", estimated_minutes=15, completed_at=now))
+        db.add(QuizAttempt(user_id=owner.id, quiz_id=quiz.id, score=1, total=1, answers_json="[0]", completed_at=now))
+        db.commit()
+
+    response = client.get("/analytics/activity")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["timezone"] == "Asia/Karachi"
+    assert data["daily_goal"] == 3
+    assert data["today_actions"] == 3
+    assert data["current_streak"] >= 1
+    assert data["best_streak"] >= 1
+    assert data["week"][-1]["goal_met"] is True
+
+    client.post("/auth/logout")
+    client.post("/auth/register", json={"email": "activity-other@example.com", "password": "password-123"})
+    other = client.get("/analytics/activity")
+    assert other.status_code == 200
+    assert other.json()["today_actions"] == 0
+    assert other.json()["current_streak"] == 0
