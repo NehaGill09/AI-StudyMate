@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AuthStatus } from "../components/auth-status";
+import { apiRequest } from "../lib/api";
 import {
   BookOpen, BrainCircuit, CalendarDays, ChartNoAxesCombined, CheckCircle2,
   ChevronRight, Clock3, FileText, Flame, GraduationCap, LayoutDashboard,
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+type ActivitySummary = { timezone: string; daily_goal: number; today_actions: number; current_streak: number; best_streak: number; active_days: number; week: { date: string; label: string; actions: number; goal_met: boolean; is_today: boolean }[] };
 
 const tasks = [
   { title: "Review cell biology flashcards", detail: "Biology · 18 cards", time: "15 min", done: true },
@@ -27,6 +29,7 @@ export default function Home() {
   const [activeNav, setActiveNav] = useState("Overview");
   const [completed, setCompleted] = useState(tasks.filter((task) => task.done).length);
   const [query, setQuery] = useState("");
+  const [activity, setActivity] = useState<ActivitySummary | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -34,6 +37,7 @@ export default function Home() {
       .then((response) => { if (!response.ok) throw new Error("API unavailable"); return response.json(); })
       .then(() => { if (alive) setApiStatus("online"); })
       .catch(() => { if (alive) setApiStatus("offline"); });
+    apiRequest<ActivitySummary>("/analytics/activity").then((data) => { if (alive) setActivity(data); }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
 
@@ -72,15 +76,17 @@ export default function Home() {
 
           <section className="hero-card">
             <div className="hero-copy"><div className="hero-kicker"><span className="sparkle-dot"/> YOUR DAILY MOMENTUM</div><h2>Small steps.<br/><em>Brilliant results.</em></h2><p>You’re building a learning habit. Keep your focus and let’s make this session count.</p><button className="hero-button" onClick={() => { window.location.href = "/planner"; }}>View today’s plan <ChevronRight size={16}/></button></div>
-            <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="book-illustration"><BookOpen size={76} strokeWidth={1.15}/><Sparkles className="book-spark" size={25}/></div><div className="float-tag tag-top"><Flame size={15}/> 7 day streak</div><div className="float-tag tag-bottom"><Target size={15}/> Stay curious</div></div>
+            <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="book-illustration"><BookOpen size={76} strokeWidth={1.15}/><Sparkles className="book-spark" size={25}/></div><div className="float-tag tag-top"><Flame size={15}/> {activity ? `${activity.current_streak} day streak` : "Build a streak"}</div><div className="float-tag tag-bottom"><Target size={15}/> Stay curious</div></div>
           </section>
 
           <section className="stats-grid" aria-label="Study statistics">
-            <article className="stat-card"><span className="stat-icon lilac"><Clock3 size={19}/></span><div><small>Study time</small><strong>2h 40m</strong><span className="stat-note">This week</span></div><span className="stat-trend">↗ 12%</span></article>
-            <article className="stat-card"><span className="stat-icon peach"><Flame size={19}/></span><div><small>Current streak</small><strong>7 days</strong><span className="stat-note">You’re on fire</span></div></article>
-            <article className="stat-card"><span className="stat-icon aqua"><CheckCircle2 size={19}/></span><div><small>Tasks completed</small><strong>{completed}/3</strong><span className="stat-note">Today’s checklist</span></div></article>
-            <article className="stat-card"><span className="stat-icon butter"><Target size={19}/></span><div><small>Weekly goal</small><strong>68%</strong><span className="stat-note">4h 05m of 6h</span></div></article>
+            <article className="stat-card"><span className="stat-icon lilac"><Clock3 size={19}/></span><div><small>Today’s actions</small><strong>{activity ? `${activity.today_actions}/${activity.daily_goal}` : "—"}</strong><span className="stat-note">Daily study goal</span></div></article>
+            <article className="stat-card"><span className="stat-icon peach"><Flame size={19}/></span><div><small>Current streak</small><strong>{activity ? `${activity.current_streak} days` : "—"}</strong><span className="stat-note">{activity ? `Best: ${activity.best_streak} days` : "Keep showing up"}</span></div></article>
+            <article className="stat-card"><span className="stat-icon aqua"><CheckCircle2 size={19}/></span><div><small>Active days</small><strong>{activity ? activity.active_days : "—"}</strong><span className="stat-note">Since you started</span></div></article>
+            <article className="stat-card"><span className="stat-icon butter"><Target size={19}/></span><div><small>Best streak</small><strong>{activity ? `${activity.best_streak} days` : "—"}</strong><span className="stat-note">Personal record</span></div></article>
           </section>
+
+          {activity && <section className="daily-goal-card"><div className="daily-goal-heading"><div><div className="eyebrow">YOUR DAILY MOMENTUM</div><h3>Three actions a day adds up.</h3><p>{activity.today_actions >= activity.daily_goal ? "Daily goal complete — great work." : `${activity.daily_goal - activity.today_actions} more ${activity.daily_goal - activity.today_actions === 1 ? "action" : "actions"} to reach today’s goal.`}</p></div><strong>{Math.min(100, Math.round(activity.today_actions / activity.daily_goal * 100))}%</strong></div><div className="daily-goal-track"><span style={{width: `${Math.min(100, activity.today_actions / activity.daily_goal * 100)}%`}}/></div><div className="activity-week" aria-label="Last seven days of study activity">{activity.week.map((day) => <div className={`activity-day ${day.goal_met ? "goal-met" : ""} ${day.is_today ? "today" : ""}`} key={day.date} title={`${day.date}: ${day.actions} study actions`}><span>{day.label}</span><i>{day.actions || "·"}</i></div>)}</div></section>}
 
           <div className="section-grid">
             <section className="panel-card"><div className="panel-heading"><div><h3>Today’s focus</h3><p>Your next best steps</p></div><button className="text-button" onClick={() => setActiveNav("Study Planner")}>View plan <ChevronRight size={14}/></button></div><div className="task-list">{tasks.map((task) => <button className="task-row" key={task.title} onClick={() => setCompleted((value) => Math.min(3, value + (task.done ? 0 : 1)))}><span className={`task-check ${task.done ? "checked" : ""}`}>{task.done && <CheckCircle2 size={16}/>}</span><span className="task-info"><strong>{task.title}</strong><small>{task.detail}</small></span><span className="task-time">{task.time}</span></button>)}</div><div className="task-footer"><span>{completed} of 3 tasks completed</span><div className="mini-progress"><span style={{width:`${(completed/3)*100}%`}}/></div></div></section>
@@ -89,7 +95,7 @@ export default function Home() {
           </div>
 
           <section className="bottom-grid"><div className="panel-card quick-card"><div className="panel-heading"><div><h3>Jump back in</h3><p>Pick up where you left off</p></div></div><div className="quick-actions"><button onClick={() => { window.location.href = "/library"; }}><span className="quick-icon lavender"><UploadCloud size={19}/></span><strong>Upload notes</strong><small>PDF, DOCX & more</small></button><button onClick={() => { window.location.href = "/flashcards"; }}><span className="quick-icon mint"><BrainCircuit size={19}/></span><strong>Make flashcards</strong><small>Practice active recall</small></button><button onClick={() => { window.location.href = "/tutor"; }}><span className="quick-icon peach"><MessageCircle size={19}/></span><strong>Ask your tutor</strong><small>Learn at your pace</small></button><button onClick={() => { window.location.href = "/quizzes"; }}><span className="quick-icon lavender"><CheckCircle2 size={19}/></span><strong>Practice quiz</strong><small>Test your knowledge</small></button></div></div><div className="quote-card"><span><Sparkles size={17}/></span><p>“The beautiful thing about learning is that nobody can take it away from you.”</p><small>— B.B. King</small></div></section>
-          <footer className="footer-note"><span><FileText size={14}/> AI StudyMate preview · Sample dashboard data</span><span>Built for curious minds <span className="heart">♥</span></span></footer>
+          <footer className="footer-note"><span><FileText size={14}/> AI StudyMate · Your private learning activity</span><span>Built for curious minds <span className="heart">♥</span></span></footer>
         </div>
       </section>
     </main>
