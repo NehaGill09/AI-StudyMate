@@ -32,7 +32,7 @@ def update_profile(payload: ProfileUpdate, user: User = Depends(get_current_user
 class StudyPreferencesUpdate(BaseModel):
     daily_goal_actions: int = Field(default=3, ge=1, le=20)
     reminder_enabled: bool = False
-    reminder_time: str = Field(default="18:00", pattern=r"^(?:[01]\\d|2[0-3]):[0-5]\\d$")
+    reminder_time: str = Field(default="18:00", pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 
 
 class StudyPreferencesRead(BaseModel):
