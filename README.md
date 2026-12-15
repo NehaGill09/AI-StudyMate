@@ -95,7 +95,7 @@ Practice quizzes are generated from a selected private document. Correct answers
 - Add tests for authorization boundaries and data isolation before production.
 - Configure backups, retention, monitoring, rate limits and CSRF protections before public launch.
 
-## Status
+## Production deployment\n\nA production-oriented Compose overlay is provided. Set a real domain and secrets in the deployment environment, point DNS at the host, then run:\n\n\`\`\`bash\ncp .env.example .env\n# Set APP_DOMAIN, APP_SECRET_KEY (at least 32 random characters), strong database passwords, AI credentials and production origins in .env\ndocker compose -f docker-compose.yml -f docker-compose.production.yml up --build -d\ndocker compose -f docker-compose.yml -f docker-compose.production.yml exec api alembic upgrade head\n\`\`\`\n\nCaddy terminates HTTPS automatically and proxies the web app plus same-origin `/api` requests. Production mode rejects weak secrets, insecure cookies and non-HTTPS CORS origins, disables interactive API documentation, adds browser security headers, and rejects cross-origin state-changing requests. Back up PostgreSQL and Redis volumes and test restoration before accepting real student data. Configure provider credentials only in the server environment; never commit `.env`.\n\n## Status
 
 - Phase 1: repository foundation and service skeleton.
 - Phase 2: account registration/login, secure cookie sessions, student profiles, migrations and auth tests.
