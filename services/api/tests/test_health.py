@@ -32,10 +32,29 @@ def client():
         yield test_client
 
 
-def test_health_endpoint(client):\n    response = client.get("/health")\n    assert response.headers["x-content-type-options"] == "nosniff"\n\ndef test_untrusted_origin_is_rejected_for_state_changes(client):\n    response = client.post("/auth/register", headers={"Origin": "https://attacker.example"}, json={"email": "blocked@example.com", "password": "password-123"})\n    assert response.status_code == 403\n\ndef test_allowed_origin_can_register(client):\n    response = client.post("/auth/register", headers={"Origin": "http://localhost:3000"}, json={"email": "allowed@example.com", "password": "password-123"})\n    assert response.status_code == 201\n\ndef test_health_endpoint_duplicate_marker(client):
+def test_health_endpoint(client):
     response = client.get("/health")
     assert response.status_code == 200
+    assert response.headers["x-content-type-options"] == "nosniff"
     assert response.json() == {"status": "ok", "service": "studymate-api"}
+
+
+def test_untrusted_origin_is_rejected_for_state_changes(client):
+    response = client.post(
+        "/auth/register",
+        headers={"Origin": "https://attacker.example"},
+        json={"email": "blocked@example.com", "password": "password-123"},
+    )
+    assert response.status_code == 403
+
+
+def test_allowed_origin_can_register(client):
+    response = client.post(
+        "/auth/register",
+        headers={"Origin": "http://localhost:3000"},
+        json={"email": "allowed@example.com", "password": "password-123"},
+    )
+    assert response.status_code == 201
 
 
 def test_ready_endpoint(client):
