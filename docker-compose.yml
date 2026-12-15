@@ -56,7 +56,7 @@ services:
     restart: unless-stopped
 
   web:
-    build: ./apps/web
+    build:\n      context: ./apps/web\n      args:\n        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports:
