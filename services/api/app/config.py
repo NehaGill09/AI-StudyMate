@@ -1,4 +1,6 @@
 from functools import lru_cache
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +25,19 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @model_validator(mode="after")
+    def validate_production_security(self):
+        if self.app_env.lower() == "production":
+            if len(self.app_secret_key) < 32 or self.app_secret_key == "unsafe-development-key-change-me":
+                raise ValueError("APP_SECRET_KEY must be a unique secret of at least 32 characters in production")
+            if not self.auth_cookie_secure:
+                raise ValueError("AUTH_COOKIE_SECURE must be true in production")
+            if not self.allowed_origins or any(origin == "*" or not origin.startswith("https://") for origin in self.allowed_origins):
+                raise ValueError("Production CORS_ORIGINS must contain only explicit HTTPS origins")
+            if self.auth_cookie_samesite.lower() not in {"lax", "strict", "none"}:
+                raise ValueError("AUTH_COOKIE_SAMESITE must be lax, strict, or none")
+        return self
 
 
 @lru_cache
